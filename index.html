@@ -55,6 +55,7 @@ function draw(){if(!D)return;const P=D.projects,R=[];P.forEach(p=>running(p).for
  if(m.length)s+=`<p><b class="me">대표님을 기다리는 프로젝트 ${m.length}개</b>: ${nm(m)}</p>`;const t1=P.flatMap(p=>p.now.map(x=>[p,x])).sort((a,b)=>(a[1].rank||99)-(b[1].rank||99))[0];if(t1)s+=`<p>그중 가장 먼저: <b>${E(t1[1].text)}</b> <span class="mu">(${E(short(t1[0].name))}${t1[1].mins?`, 약 ${t1[1].mins}분`:""})</span></p>`;
  if(store.length)s+=`<p>스토어 답만 기다리는 중: ${nm(store)}</p>`;if(q.length)s+=`<p>사흘 넘게 움직임이 없는 것: ${nm(q)}</p>`;
  if(off.length)s+=`<p class="down">지금 못 읽는 컴퓨터: ${E(off.join(", "))} (마지막으로 읽은 내용을 보여 줌)</p>`;
+ if((D.late||[]).length)s+=`<p class="mu sm">외장하드에 있어 바로 못 읽는 방: ${E(D.late.join(", "))} (새 보고가 늦게 나올 수 있음)</p>`;
  $("sum").innerHTML=s;
  $("runs").innerHTML=R.length?`<h2>지금 하고 있는 일</h2><div class="runs">${R.map(([p,r])=>`<a class="run" href="#${pid(p)}"><div class="mu sm">${E(short(p.name))} · ${E(r.pc)}</div><div class="s">${E(step(r))}</div>${prog(r)}</a>`).join("")}</div>`:"";
  const L=P.filter(p=>K=="all"||(K=="run"&&running(p).length)||(K=="me"&&mine(p))||(K=="quiet"&&quiet(p)));
@@ -67,7 +68,7 @@ async function outside(){const k=getKey();if(!k)throw "key";
  const b=new Uint8Array(await r.arrayBuffer()),c=await crypto.subtle.importKey("raw",b64(k),"AES-GCM",false,["decrypt"]);let z;
  try{z=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},c,b.slice(12))}catch(e){throw "key"}
  return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).json()}
-async function load(){let bad=false;try{const d=OUT?await outside():await(await fetch("live.json?"+Date.now(),{cache:"no-store"})).json();D=d;const k=JSON.stringify([d.projects,d.pcs&&Object.entries(d.pcs).map(([n,v])=>[n,v.ok])]);if(k!=last){last=k;draw()}}catch(e){bad=e==="key"?"key":true}age(bad)}
+async function load(){let bad=false;try{const d=OUT?await outside():await(await fetch("live.json?"+Date.now(),{cache:"no-store"})).json();D=d;const k=JSON.stringify([d.projects,d.late,d.pcs&&Object.entries(d.pcs).map(([n,v])=>[n,v.ok])]);if(k!=last){last=k;draw()}}catch(e){bad=e==="key"?"key":true}age(bad)}
 document.addEventListener("toggle",e=>{const o=e.target.dataset&&e.target.dataset.o;if(o)e.target.open?open_.add(o):open_.delete(o)},true);
 $("f").onclick=e=>{const b=e.target.closest("button");if(!b)return;K=b.dataset.k;for(const x of $("f").children)x.setAttribute("aria-pressed",x==b);draw()};
 if(OUT)$("nav").hidden=true;load();setInterval(load,OUT?60000:20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});setInterval(draw,300000);
