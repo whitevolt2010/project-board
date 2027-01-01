@@ -1,0 +1,74 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>프로젝트판</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-title" content="프로젝트판"><link rel="apple-touch-icon" href="icon.png"><style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mu:#6b6a65;--line:#e3e1d9;--up:#17734a;--upbg:#e9f4ee;--down:#b3261e;--me:#b45309;--mebg:#fdf3e3;--bar:#2f5d8a}
+@media(prefers-color-scheme:dark){:root{--bg:#161614;--card:#21211e;--ink:#eceae3;--mu:#9c9a92;--line:#33322e;--up:#5fc795;--upbg:#1b2c23;--down:#f08a80;--me:#f2b04c;--mebg:#2e2617;--bar:#8fb8e0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1240px;margin:0 auto;padding:22px 16px 60px}header{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}h1{font-size:26px;margin:0}header nav{margin-left:auto;font-size:14px;display:flex;gap:16px}
+header nav[hidden]{display:none}a{color:inherit}h2{font-size:19px;margin:28px 0 10px}h3{font-size:20px;margin:0}h4{font-size:14px;margin:0 0 4px;color:var(--mu);font-weight:600}
+.mu{color:var(--mu)}.sm{font-size:13.5px}.up{color:var(--up)}.me{color:var(--me)}.down{color:var(--down)}b.me,b.up{font-weight:700}
+.sum{font-size:18px;margin:14px 0 0;max-width:62em}.sum p{margin:4px 0}.warn{color:var(--down);font-weight:700}
+.runs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}.run{display:block;text-decoration:none;background:var(--upbg);border-radius:12px;padding:12px 14px}.run:hover,.run:focus-visible{outline:2px solid var(--up)}
+.run .s{font-weight:700;font-size:17px;line-height:1.4}.prog{height:5px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;background:var(--up)}
+.f{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0}.f button{font:inherit;font-size:15px;min-height:40px;padding:4px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.f button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.proj{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:14px;scroll-margin-top:10px}
+.top{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-bottom:12px}.badge{font-size:13.5px;font-weight:700;border-radius:8px;padding:2px 9px;background:var(--line)}.badge.r{background:var(--upbg);color:var(--up)}.badge.m{background:var(--mebg);color:var(--me)}
+.wl{margin-left:auto}.wk{display:flex;align-items:flex-end;gap:2px;height:30px}.wk span{width:16px;height:30px;display:flex;align-items:flex-end}.wk i{display:block;width:100%;background:var(--bar);border-radius:3px 3px 0 0;min-height:1px}.wk span.z i{background:var(--line);height:2px!important}
+.cols{display:grid;grid-template-columns:1.15fr 1.25fr 1fr;gap:22px}@media(max-width:900px){.cols{grid-template-columns:1fr;gap:16px}.wl{margin-left:0}}
+ul{list-style:none;margin:0;padding:0}li{padding:7px 0;border-top:1px solid var(--line)}li:first-child{border-top:0;padding-top:2px}.cols p{margin:0 0 8px}
+time{color:var(--mu);font-size:13.5px;font-variant-numeric:tabular-nums}summary{cursor:pointer;color:var(--mu);font-size:14px;padding:8px 0;min-height:36px}
+.live{background:var(--upbg);border-radius:10px;padding:8px 12px;margin-bottom:10px}
+</style></head><body><main>
+<header><h1>프로젝트판</h1><span id="age" class="mu sm" role="status">불러오는 중</span><nav id="nav"><a href="todo.html">할 일판</a><a href="index.html">사업 현황판</a></nav></header>
+<div id="sum" class="sum"></div><div id="runs"></div>
+<div class="f" id="f"><button data-k="all" aria-pressed="true">전체</button><button data-k="run" aria-pressed="false">일하는 중</button><button data-k="me" aria-pressed="false">대표님 차례</button><button data-k="quiet" aria-pressed="false">사흘 넘게 조용함</button></div>
+<div id="list"></div></main><script>
+"use strict";
+let D=null,K="all",open_=new Set(),last="";
+const OUT=location.hostname.endsWith("github.io"),LATE=OUT?1500:300;
+const $=i=>document.getElementById(i),E=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const now=()=>Date.now()/1000,dkey=t=>new Date(t*1000).toDateString();
+const ago=t=>{const s=now()-t;return s<90?"방금":s<3600?Math.round(s/60)+"분 전":s<86400?Math.round(s/3600)+"시간 전":Math.floor(s/86400)+"일 전"};
+const stamp=(t,day)=>{const d=new Date(t*1000),h=String(d.getHours()).padStart(2,0)+":"+String(d.getMinutes()).padStart(2,0),y=dkey(t)==dkey(now())?"오늘":dkey(t)==dkey(now()-86400)?"어제":(d.getMonth()+1)+"/"+d.getDate();return day?y:y+" "+h};
+const running=p=>p.rooms.filter(r=>r.run),mine=p=>p.now.length>0||p.works.some(w=>w.turn=="대표님"),quiet=p=>!running(p).length&&p.last&&now()-p.last>3*86400;
+const short=n=>n.replace(/\s*\(.*/,""),pid=p=>"p"+D.projects.indexOf(p);
+const step=r=>r.step||(r.of?"마무리하는 중":"일하는 중 (단계 적힌 것 없음)");
+const prog=r=>r.of?`<div class="prog" role="img" aria-label="${r.of}단계 중 ${r.n}단계 끝"><i style="width:${r.n/r.of*100}%"></i></div>`:"";
+const more=(id,label,body)=>`<details data-o="${id}"${open_.has(id)?" open":""}><summary>${label}</summary>${body}</details>`;
+function card(p){const id=pid(p),run=running(p),mx=Math.max(...p.week,1),days=D.days;
+ const turn=[...new Set(p.works.map(w=>w.turn).filter(Boolean))];
+ const badge=(run.length?`<span class="badge r">● 일하는 중</span>`:"")+(mine(p)?`<span class="badge m">대표님 차례${p.now.length?" "+p.now.length+"건":""}</span>`:"")+(!mine(p)&&turn.includes("스토어")?`<span class="badge">스토어 답 기다림</span>`:"");
+ const wk=`<div class="wk" role="img" aria-label="최근 7일 보고 ${p.week.join(", ")}건">${p.week.map((n,i)=>`<span class="${n?"":"z"}" title="${days[i].slice(5).replace("-","/")} 보고 ${n}건"><i style="height:${Math.max(8,n/mx*100)}%"></i></span>`).join("")}</div>`;
+ const live=run.map(r=>`<div class="live"><b>${E(step(r))}</b>${prog(r)}<div class="mu sm">${r.of?`${r.of}단계 중 ${r.n}단계 끝 · `:""}${E(r.room)} · ${E(r.pc)}</div></div>`).join("");
+ const ws=p.works.map((w,i)=>`<p>${p.works.length>1?`<b>${E(w.name)}</b><br>`:""}${E(w.status)}</p>`+(w.full?more(id+"w"+i,"지나온 현황 전부",`<ul class="sm">${w.full.split(" · ").reverse().map(x=>`<li>${E(x)}</li>`).join("")}</ul>`):"")).join("");
+ const di=d=>`<li><time>${stamp(d.t,d.day)}</time> ${E(d.text)}</li>`;
+ const dn=p.done.length?`<ul>${p.done.slice(0,4).map(di).join("")}</ul>`+(p.done.length>4?more(id+"d",`그 전에 한 일 ${p.done.length-4}건 더`,`<ul>${p.done.slice(4).map(di).join("")}</ul>`):""):`<p class="mu">기록 없음</p>`;
+ const me=p.now.map(x=>`<li><b class="me">대표님</b> ${E(x.text)}${x.how?`<div class="mu sm">${E(x.how)}${x.mins?` · 약 ${x.mins}분`:""}</div>`:""}</li>`);
+ const nx=p.works.filter(w=>w.next).map(w=>`<li><b>다음</b> ${E(w.next)}${p.works.length>1?`<div class="mu sm">${E(w.name)}</div>`:""}</li>`);
+ const ask=p.rooms.filter(r=>!r.run&&r.ask).map(r=>`<li><b>방에서 여쭌 것</b> ${E(r.ask)}<div class="mu sm">${E(r.room)} · ${ago(r.t)}</div></li>`);
+ const td=p.todo.map(x=>`<li><b class="${x.who=="대표님"?"me":"mu"}">${E(x.who||"할 일")}</b> ${E(x.text)}</li>`),sg=p.suggest.map(x=>`<li>${E(x.text)}<div class="mu sm">${E(x.why)}</div></li>`);
+ const first=[...me,...nx,...ask],t2=first.length<3?td.slice(0,3-first.length):[],rest=td.slice(t2.length);
+ return `<section class="proj" id="${id}"><div class="top"><h3>${E(p.name)}</h3>${badge}<span class="mu sm">${p.last?"마지막 움직임 "+ago(p.last):"움직임 기록 없음"}</span><span class="mu sm wl">7일 보고</span>${wk}</div><div class="cols"><div><h4>지금 상황</h4>${live}${ws||(live?"":`<p class="mu">적힌 현황 없음</p>`)}</div><div><h4>한 일</h4>${dn}</div><div><h4>할 일</h4>${first.length+t2.length?`<ul>${[...first,...t2].join("")}</ul>`:`<p class="mu">없음</p>`}${rest.length?more(id+"t",`할 일 ${rest.length}건 더`,`<ul>${rest.join("")}</ul>`):""}${sg.length?more(id+"s",`추천 ${sg.length}건`,`<ul>${sg.join("")}</ul>`):""}</div></div></section>`}
+function draw(){if(!D)return;const P=D.projects,R=[];P.forEach(p=>running(p).forEach(r=>R.push([p,r])));
+ const rooms=new Set(R.map(([,r])=>r.pc+r.room)).size,td=P.map(p=>[p,p.week[6]]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),m=P.filter(mine),q=P.filter(quiet),store=P.filter(p=>!mine(p)&&p.works.some(w=>w.turn=="스토어"));
+ const nm=a=>a.map(p=>E(short(p.name))).join(", ");let s="";
+ const off=Object.entries(D.pcs).filter(([,v])=>!v.ok).map(x=>x[0]);
+ s+=`<p>지금 <b class="up">대화방 ${rooms}개</b>가 일하고 있어요.${td.length?` 오늘은 ${td.slice(0,3).map(([p,n])=>E(short(p.name))+" "+n+"건").join(", ")} 순으로 보고가 많았어요.`:" 오늘 들어온 보고는 아직 없어요."}</p>`;
+ if(m.length)s+=`<p><b class="me">대표님을 기다리는 프로젝트 ${m.length}개</b>: ${nm(m)}</p>`;const t1=P.flatMap(p=>p.now.map(x=>[p,x])).sort((a,b)=>(a[1].rank||99)-(b[1].rank||99))[0];if(t1)s+=`<p>그중 가장 먼저: <b>${E(t1[1].text)}</b> <span class="mu">(${E(short(t1[0].name))}${t1[1].mins?`, 약 ${t1[1].mins}분`:""})</span></p>`;
+ if(store.length)s+=`<p>스토어 답만 기다리는 중: ${nm(store)}</p>`;if(q.length)s+=`<p>사흘 넘게 움직임이 없는 것: ${nm(q)}</p>`;
+ if(off.length)s+=`<p class="down">지금 못 읽는 컴퓨터: ${E(off.join(", "))} (마지막으로 읽은 내용을 보여 줌)</p>`;
+ $("sum").innerHTML=s;
+ $("runs").innerHTML=R.length?`<h2>지금 하고 있는 일</h2><div class="runs">${R.map(([p,r])=>`<a class="run" href="#${pid(p)}"><div class="mu sm">${E(short(p.name))} · ${E(r.pc)}</div><div class="s">${E(step(r))}</div>${prog(r)}</a>`).join("")}</div>`:"";
+ const L=P.filter(p=>K=="all"||(K=="run"&&running(p).length)||(K=="me"&&mine(p))||(K=="quiet"&&quiet(p)));
+ $("list").innerHTML=L.length?L.map(card).join(""):`<p class="mu">여기에 해당하는 프로젝트가 없어요.</p>`}
+function age(bad){if(!D){$("age").textContent=bad==="key"?"열쇠가 없어요. Claude가 드린 주소 전체로 다시 열어 주세요.":bad?"자료를 못 불러왔어요. 20초 뒤 다시 해 볼게요.":"불러오는 중";return}const old=now()-D.t>LATE;$("age").className=old?"warn":"mu sm";$("age").textContent=old?`맥북 소식이 ${ago(D.t)}부터 끊겼어요. 아래는 그때 내용이에요.`:`${ago(D.t)} 갱신 · ${OUT?"5분":"1분"}마다 저절로 바뀜`}
+const b64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+function getKey(){let k=location.hash.slice(1);const ok=s=>/^[\w-]{43}$/.test(s||"");try{if(ok(k))localStorage.setItem("board-key",k);else k=localStorage.getItem("board-key")}catch(e){}return ok(k)?k:null}
+async function outside(){const k=getKey();if(!k)throw "key";
+ const r=await fetch("https://raw.githubusercontent.com/whitevolt2010/project-board/data/live.bin?"+Math.floor(Date.now()/60000),{cache:"no-store"});if(!r.ok)throw "net";
+ const b=new Uint8Array(await r.arrayBuffer()),c=await crypto.subtle.importKey("raw",b64(k),"AES-GCM",false,["decrypt"]);let z;
+ try{z=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},c,b.slice(12))}catch(e){throw "key"}
+ return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).json()}
+async function load(){let bad=false;try{const d=OUT?await outside():await(await fetch("live.json?"+Date.now(),{cache:"no-store"})).json();D=d;const k=JSON.stringify([d.projects,d.pcs&&Object.entries(d.pcs).map(([n,v])=>[n,v.ok])]);if(k!=last){last=k;draw()}}catch(e){bad=e==="key"?"key":true}age(bad)}
+document.addEventListener("toggle",e=>{const o=e.target.dataset&&e.target.dataset.o;if(o)e.target.open?open_.add(o):open_.delete(o)},true);
+$("f").onclick=e=>{const b=e.target.closest("button");if(!b)return;K=b.dataset.k;for(const x of $("f").children)x.setAttribute("aria-pressed",x==b);draw()};
+if(OUT)$("nav").hidden=true;load();setInterval(load,OUT?60000:20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});setInterval(draw,300000);
+</script></body></html>
