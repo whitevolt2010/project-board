@@ -78,12 +78,14 @@ function age(bad){if(!D){$("age").textContent=bad==="key"?"열쇠가 없어요. 
 const b64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 function getKey(){let k=location.hash.slice(1);const ok=s=>/^[\w-]{43}$/.test(s||"");try{if(ok(k))localStorage.setItem("board-key",k);else k=localStorage.getItem("board-key")}catch(e){}return ok(k)?k:null}
 async function outside(){const k=getKey();if(!k)throw "key";
- const r=await fetch("https://raw.githubusercontent.com/whitevolt2010/project-board/data/live.bin?"+Math.floor(Date.now()/60000),{cache:"no-store"});if(!r.ok)throw "net";
+ const R="whitevolt2010/project-board";let r=null;   // 첫 길은 바로 새것이 오지만 한 시간에 60번까지라, 막히면 5분 늦는 둘째 길로 간다
+ try{r=await fetch(`https://api.github.com/repos/${R}/contents/live.bin?ref=data`,{headers:{Accept:"application/vnd.github.raw"}})}catch(e){}
+ if(!r||!r.ok)r=await fetch(`https://raw.githubusercontent.com/${R}/data/live.bin`,{cache:"no-store"});if(!r.ok)throw "net";
  const b=new Uint8Array(await r.arrayBuffer()),c=await crypto.subtle.importKey("raw",b64(k),"AES-GCM",false,["decrypt"]);let z;
  try{z=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},c,b.slice(12))}catch(e){throw "key"}
  return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).json()}
-async function load(){let bad=false;try{const d=OUT?await outside():await(await fetch("live.json?"+Date.now(),{cache:"no-store"})).json();D=d;const k=JSON.stringify([d.projects,d.late,d.load,d.pcs&&Object.entries(d.pcs).map(([n,v])=>[n,v.ok])]);if(k!=last){last=k;draw()}}catch(e){bad=e==="key"?"key":true}age(bad)}
+async function load(){let bad=false;try{const d=OUT?await outside():await(await fetch("live.json?"+Date.now(),{cache:"no-store"})).json();if(D&&d.t<D.t){age(false);return}D=d;const k=JSON.stringify([d.projects,d.late,d.load,d.pcs&&Object.entries(d.pcs).map(([n,v])=>[n,v.ok])]);if(k!=last){last=k;draw()}}catch(e){bad=e==="key"?"key":true}age(bad)}
 document.addEventListener("toggle",e=>{const o=e.target.dataset&&e.target.dataset.o;if(o)e.target.open?open_.add(o):open_.delete(o)},true);
 $("f").onclick=e=>{const b=e.target.closest("button");if(!b)return;K=b.dataset.k;for(const x of $("f").children)x.setAttribute("aria-pressed",x==b);draw()};
-if(OUT)$("nav").hidden=true;load();setInterval(load,OUT?60000:20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});setInterval(draw,300000);
+if(OUT)$("nav").hidden=true;load();setInterval(load,OUT?150000:20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});setInterval(draw,300000);
 </script></body></html>
